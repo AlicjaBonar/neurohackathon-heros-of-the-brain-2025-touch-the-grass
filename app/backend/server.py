@@ -5,7 +5,6 @@ import time
 import numpy as np
 
 # --- IMPORT NOWEJ KLASY Z LOGIKĄ ---
-# Upewnij się, że plik processor.py jest w tym samym folderze!
 from processor import EEGProcessor
 
 # --- KONFIGURACJA ---
@@ -15,7 +14,7 @@ SFREQ = 250
 WINDOW_SIZE = SFREQ * 5
 ELECTRODES = {0: "Fp1", 1: "Fp2"}
 
-# --- IMPORT BIBLIOTEK BRAINACCESS (BEZPIECZNY) ---
+# --- IMPORT BIBLIOTEK BRAINACCESS ---
 BRAINACCESS_AVAILABLE = False
 try:
     from brainaccess.utils import acquisition
@@ -56,7 +55,7 @@ async def stream_real_eeg(websocket, eeg):
     
     try:
         while True:
-            # 1. Pobranie danych z biblioteki BrainAccess
+            # Pobranie danych z biblioteki BrainAccess
             eeg.get_mne()
             
             # Czekamy, aż dane będą dostępne w obiekcie MNE
@@ -67,21 +66,20 @@ async def stream_real_eeg(websocket, eeg):
             mne_raw = eeg.data.mne_raw
             data, times = mne_raw.get_data(return_times=True)
 
-            # 2. Sprawdzenie czy mamy wystarczająco dużo danych do okna
+            # Sprawdzenie czy mamy wystarczająco dużo danych do okna
             if data.shape[1] < WINDOW_SIZE:
                 # Czekamy na zapełnienie bufora
                 await asyncio.sleep(0.5)
                 continue
 
-            # 3. Wycięcie ostatniego okna czasowego (np. ostatnich 2 sekund)
+            # Wycięcie ostatniego okna czasowego (np. ostatnich 2 sekund)
             window = data[:, -WINDOW_SIZE:]
 
-            # 4. OBLICZENIA (Teraz robi to processor.py)
             # Funkcja zwróci None, jeśli wykryto artefakty (ruch)
             metrics = processor.process_window(window)
 
             if metrics:
-                # 5. Przygotowanie danych do wysłania
+                # Przygotowanie danych do wysłania
                 result = {
                     "focus": metrics["focus"],
                     "stress": metrics["stress"],
@@ -91,12 +89,12 @@ async def stream_real_eeg(websocket, eeg):
 
                 await websocket.send(json.dumps(result))
                 
-                # Logowanie dla Twojej informacji
+                # Logowanie
                 print(f"REAL -> F: {metrics['focus']:05.2f}% | S: {metrics['stress']:05.2f}% | (Raw: {metrics['raw_focus']:.3f})")
             else:
                 print("[!] Ignorowanie okna (artefakty/ruch)")
 
-            # Częstotliwość wysyłania danych do klienta (np. co 0.5s lub 1s)
+            # Częstotliwość wysyłania danych do klienta
             await asyncio.sleep(0.5)
 
     except websockets.exceptions.ConnectionClosed:
@@ -114,7 +112,7 @@ async def main():
     eeg_instance = None
     manager = None
 
-    # 1. Próba połączenia ze sprzętem
+    # Próba połączenia ze sprzętem
     if BRAINACCESS_AVAILABLE:
         try:
             print(f"Szukanie urządzenia...")
@@ -124,7 +122,7 @@ async def main():
             # Otwieramy managera
             manager.__enter__() 
             
-            # Setup urządzenia (dostosuj parametry cap i device_name jeśli trzeba)
+            # Setup urządzenia 
             eeg_instance.setup(manager, device_name=DEVICE_NAME, cap=ELECTRODES, sfreq=SFREQ)
             eeg_instance.start_acquisition()
             
@@ -142,18 +140,17 @@ async def main():
     else:
         print("[i] Brak bibliotek - tryb SYMULACJI wymuszony.")
 
-    # 2. Uruchomienie serwera WebSocket
+    # Uruchomienie serwera WebSocket
     print(f"\n>> Serwer WebSocket nasłuchuje na ws://localhost:{PORT}")
     print(f">> Tryb pracy: {'SYMULACJA (dane losowe)' if use_simulation else 'REAL TIME EEG'}")
 
     try:
         if use_simulation:
-            # Uruchom handler symulacji
+            # Uruchomienie handlera symulacji
             async with websockets.serve(stream_simulation, "localhost", PORT):
-                await asyncio.get_running_loop().create_future() # Czekaj w nieskończoność
+                await asyncio.get_running_loop().create_future()
         else:
             # Uruchom handler EEG (przekazujemy instancję eeg przez lambda)
-            # Lambda pozwala przekazać argument 'eeg_instance' do funkcji, która normalnie przyjmuje tylko 'ws'
             async with websockets.serve(lambda ws: stream_real_eeg(ws, eeg_instance), "localhost", PORT):
                 await asyncio.get_running_loop().create_future()
     

@@ -60,7 +60,7 @@ class EEGProcessor:
     def process_window(self, window_data):
         """Główna funkcja przetwarzająca okno danych"""
         
-        # 1. Detekcja artefaktów (zanim zaczniemy liczyć FFT)
+        # Detekcja artefaktów (zanim zaczniemy liczyć FFT)
         # Jeśli którykolwiek kanał ma artefakt, odrzucamy całe okno
         # Zakładamy input shape: (n_channels, n_samples)
         for channel in window_data:
@@ -68,11 +68,11 @@ class EEGProcessor:
                 print("[!] Wykryto ruch - okno odrzucone")
                 return None # Zwracamy None, żeby serwer wiedział, że nie ma nowych danych
 
-        # 2. Filtracja i uśrednienie kanałów
+        # Filtracja i uśrednienie kanałów
         filtered = np.array([self._filter_data(ch) for ch in window_data])
         avg_data = np.mean(filtered, axis=0)
 
-        # 3. Analiza widmowa (Welch)
+        # Analiza widmowa (Welch)
         freqs, psd = welch(avg_data, SFREQ)
         
         # Wyciągnięcie pasm
@@ -83,16 +83,16 @@ class EEGProcessor:
         # Zabezpieczenie przed dzieleniem przez zero
         if alpha == 0: alpha = 1e-10
 
-        # 4. Obliczenie surowych wskaźników
+        # Obliczenie surowych wskaźników
         current_focus = beta / alpha
         current_stress = high_beta / alpha
 
-        # 5. Wygładzanie (Exponential Moving Average)
+        # Wygładzanie (Exponential Moving Average)
         # Nowa wartość to X% nowej i (100-X)% starej
         self.last_focus_raw = (current_focus * (1 - SMOOTHING_FACTOR)) + (self.last_focus_raw * SMOOTHING_FACTOR)
         self.last_stress_raw = (current_stress * (1 - SMOOTHING_FACTOR)) + (self.last_stress_raw * SMOOTHING_FACTOR)
 
-        # 6. Normalizacja
+        # Normalizacja
         focus_pct, self.min_focus, self.max_focus = self._normalize(
             self.last_focus_raw, self.min_focus, self.max_focus
         )

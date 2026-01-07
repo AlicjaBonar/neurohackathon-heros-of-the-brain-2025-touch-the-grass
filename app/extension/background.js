@@ -8,33 +8,6 @@ const MAX_RECONNECT_DELAY = 30000;
 // Przywrócono pierwotne opóźnienie powiadomienia (60 sekund)
 const THROTTLE_DELAY = 60000;
 
-// chrome.runtime.onInstalled.addListener(() => {
-//   console.log("🔔 Rozszerzenie zainstalowane, wysyłamy testowe powiadomienie");
-  
-//   chrome.permissions.contains({permissions: ['notifications']}, (hasPermission) => {
-//     if (!hasPermission) {
-//       console.warn("⚠️ Brak uprawnień do powiadomień");
-//       return;
-//     }
-    
-//     chrome.notifications.create({
-//       type: 'basic',
-//       iconUrl: chrome.runtime.getURL('icons/cow-128.png'),
-//       title: 'Test powiadomienia',
-//       message: 'Service worker działa!',
-//       priority: 2,
-//       requireInteraction: false
-//     }, (id) => {
-//       if (chrome.runtime.lastError) {
-//         console.error("❌ Błąd powiadomienia:", chrome.runtime.lastError.message);
-//       } else {
-//         console.log("✅ Testowe powiadomienie wysłane, ID:", id);
-//         lastNotificationTime = Date.now();
-//       }
-//     });
-//   });
-// });
-
 function sendNotification(title, message) {
   const now = Date.now();
   const timeSinceLastNotification = now - lastNotificationTime;
@@ -89,7 +62,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     let message = "Właśnie nacisnąłeś Enter. Czy ta wiadomość jest naprawdę pilna i konieczna? Zastanów się przez chwilę i weź głęboki oddech!";
     let title = "Wstrzymaj się na chwilę!";
     
-    // Opcjonalne: Sprawdzenie treści wiadomości pod kątem słów kluczowych związanych ze stresem
     if (request.messageContent) {
         const stressKeywords = [
           "urgent", "ASAP", "asap", "deadline", "critical", "immediately",
